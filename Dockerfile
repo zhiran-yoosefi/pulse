@@ -1,7 +1,7 @@
 FROM php:8.4-cli-alpine
 
-RUN apk add --no-cache git unzip oniguruma-dev libxml2-dev \
- && docker-php-ext-install dom mbstring xml
+RUN apk add --no-cache git unzip oniguruma-dev libxml2-dev postgresql-dev \
+ && docker-php-ext-install dom mbstring xml pdo_pgsql
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
