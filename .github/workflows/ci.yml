@@ -14,7 +14,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
-          extensions: bcmath, mbstring, pdo_pgsql, sodium, zip, dom, xml
+          extensions: mbstring, dom, xml
           coverage: none
       - name: Validate Composer metadata
         run: composer validate --strict
@@ -22,5 +22,9 @@ jobs:
         run: composer install --no-interaction --prefer-dist --no-progress
       - name: Run unit tests
         run: composer test
+      - name: Run static analysis
+        run: composer analyse
+      - name: Check code style
+        run: composer format
       - name: Build test-runner image
         run: docker build --tag project-ci .
