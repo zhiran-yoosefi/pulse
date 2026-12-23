@@ -1,0 +1,8 @@
+.git
+.github
+vendor
+.phpunit.cache
+.phpstan-cache
+.env
+.env.*
+!.env.example
