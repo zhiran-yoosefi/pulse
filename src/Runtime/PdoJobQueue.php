@@ -105,6 +105,7 @@ final readonly class PdoJobQueue
         }
 
         $this->pdo->beginTransaction();
+        $transactionOpen = true;
         try {
             $statement = $this->pdo->prepare(<<<'SQL'
                 WITH candidate AS (
@@ -139,6 +140,7 @@ final readonly class PdoJobQueue
             ]);
             $row = $statement->fetch(PDO::FETCH_ASSOC);
             $this->pdo->commit();
+            $transactionOpen = false;
 
             if ($row === false) {
                 return null;
@@ -163,7 +165,7 @@ final readonly class PdoJobQueue
                 (int) $row['attempts'],
             );
         } catch (\Throwable $exception) {
-            if ($this->pdo->inTransaction()) {
+            if ($transactionOpen) {
                 $this->pdo->rollBack();
             }
 
