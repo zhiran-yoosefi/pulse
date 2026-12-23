@@ -1,0 +1,105 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Pulse\Tests\Integration;
+
+use DomainException;
+use PDO;
+use PHPUnit\Framework\TestCase;
+use Pulse\Domain\JobMessage;
+use Pulse\Domain\JobState;
+use Pulse\Runtime\PdoJobQueue;
+
+final class PdoJobQueueTest extends TestCase
+{
+    private PDO $pdo;
+    private PdoJobQueue $queue;
+
+    protected function setUp(): void
+    {
+        $dsn = getenv('PULSE_TEST_DSN');
+        if ($dsn === false || $dsn === '') {
+            self::markTestSkipped('Set PULSE_TEST_DSN to run PostgreSQL integration tests.');
+        }
+
+        $this->pdo = new PDO(
+            $dsn,
+            getenv('PULSE_TEST_USER') ?: 'postgres',
+            getenv('PULSE_TEST_PASSWORD') ?: 'postgres',
+            [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION],
+        );
+        $this->pdo->exec(<<<'SQL'
+            CREATE TEMP TABLE jobs (
+                id UUID PRIMARY KEY,
+                queue_name TEXT NOT NULL,
+                job_type TEXT NOT NULL,
+                payload JSONB NOT NULL,
+                state TEXT NOT NULL,
+                attempts INTEGER NOT NULL DEFAULT 0,
+                max_attempts INTEGER NOT NULL,
+                available_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
+                locked_by TEXT,
+                lease_expires_at TIMESTAMPTZ,
+                idempotency_key TEXT NOT NULL,
+                last_error TEXT,
+                created_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
+                updated_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
+                completed_at TIMESTAMPTZ,
+                UNIQUE (queue_name, idempotency_key)
+            )
+            SQL);
+        $this->queue = new PdoJobQueue($this->pdo);
+    }
+
+    public function test_enqueue_is_idempotent_for_the_same_message(): void
+    {
+        $message = $this->message(['z' => 1, 'a' => ['second' => 2, 'first' => 1]]);
+
+        self::assertTrue($this->queue->enqueue($message));
+        self::assertFalse($this->queue->enqueue($message));
+    }
+
+    public function test_reusing_an_idempotency_key_for_different_payload_is_rejected(): void
+    {
+        $this->queue->enqueue($this->message(['amount' => 100]));
+
+        $this->expectException(DomainException::class);
+        $this->queue->enqueue($this->message(['amount' => 200]));
+    }
+
+    public function test_worker_lease_can_be_claimed_and_acknowledged(): void
+    {
+        $message = $this->message(['invoice_id' => 'inv-42']);
+        $this->queue->enqueue($message);
+
+        $reserved = $this->queue->reserve('default', 'worker-a', 30);
+        self::assertNotNull($reserved);
+        self::assertSame($message->id, $reserved->message->id);
+        self::assertSame(1, $reserved->attempt);
+
+        self::assertTrue($this->queue->acknowledge($message->id, 'worker-a'));
+        self::assertFalse($this->queue->acknowledge($message->id, 'worker-a'));
+
+        $state = $this->pdo->query('SELECT state FROM jobs WHERE id = ' . $this->pdo->quote($message->id))->fetchColumn();
+        self::assertSame(JobState::Succeeded->value, $state);
+    }
+
+    private function message(array $payload): JobMessage
+    {
+        return new JobMessage(
+            sprintf(
+                '%08x-%04x-4%03x-8%03x-%012x',
+                random_int(0, 0xffffffff),
+                random_int(0, 0xffff),
+                random_int(0, 0xfff),
+                random_int(0, 0xfff),
+                random_int(0, 0xffffffffffff),
+            ),
+            'default',
+            'invoice.process',
+            $payload,
+            'integration:' . bin2hex(random_bytes(8)),
+        );
+    }
+}
