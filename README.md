@@ -98,6 +98,7 @@ A worker can acknowledge or fail a job only while its worker ID owns an unexpire
 Requirements: PHP 8.4+, Composer, PDO PostgreSQL driver and PostgreSQL 16+.
 
 ```bash
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f database/schema.sql
 composer install
 composer test
 composer analyse
