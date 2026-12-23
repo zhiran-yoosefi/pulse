@@ -14,10 +14,11 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
-          extensions: bcmath, pdo_pgsql, sodium
+          extensions: bcmath, mbstring, pdo_pgsql, sodium, zip, dom, xml
           coverage: none
-      - uses: ramsey/composer-install@v3
       - name: Validate Composer metadata
         run: composer validate --strict
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
       - name: Run unit tests
         run: composer test
