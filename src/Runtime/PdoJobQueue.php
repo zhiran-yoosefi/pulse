@@ -7,14 +7,21 @@ namespace Pulse\Runtime;
 use DomainException;
 use PDO;
 use Pulse\Domain\JobMessage;
-use Pulse\Domain\ReservedJob;
 use Pulse\Domain\JobState;
+use Pulse\Domain\ReservedJob;
 use RuntimeException;
 
 final readonly class PdoJobQueue
 {
-    public function __construct(private PDO $pdo)
+    private PDO $pdo;
+
+    public function __construct(PDO $pdo)
     {
+        if ($pdo->getAttribute(PDO::ATTR_DRIVER_NAME) !== 'pgsql') {
+            throw new \\InvalidArgumentException('PULSE requires the PDO PostgreSQL driver.');
+        }
+
+        $this->pdo = $pdo;
     }
 
     /** Returns false when the same idempotency key and payload were already enqueued. */
