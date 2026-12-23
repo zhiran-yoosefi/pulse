@@ -1,56 +1,70 @@
-# PULSE — Distributed Execution Engine
+# PULSE
 
-> A reliability-first background execution platform built with PHP 8.4, Laravel, PostgreSQL and Redis.
+**A reliability-focused job execution engine in PHP.**
 
-PULSE demonstrates backend engineering around durable job dispatch, worker coordination, bounded retries, idempotent execution, dead-letter handling and operational visibility.
+PULSE explores the domain rules behind durable background work: legal job-state transitions, bounded retries and predictable backoff. The current repository is an early domain-layer prototype, **not yet a deployable queue service or a distributed worker system**.
 
-## Engineering goals
+[![CI](https://github.com/zhiran-yoosefi/pulse/actions/workflows/ci.yml/badge.svg)](https://github.com/zhiran-yoosefi/pulse/actions/workflows/ci.yml)
+![PHP](https://img.shields.io/badge/PHP-8.4%2B-777BB4?logo=php&logoColor=white)
+![License](https://img.shields.io/badge/license-MIT-blue)
 
-- **At-least-once delivery** with explicit idempotency contracts.
-- **No silent loss:** jobs move through durable, observable states.
-- **Bounded retries:** exponential backoff with jitter and a terminal dead-letter state.
-- **Concurrency safety:** atomic claiming and lease-based worker ownership.
-- **Operational clarity:** structured logs, metrics, health checks and runbooks.
+## Engineering problems
 
-## Planned architecture
+- Model job lifecycle transitions explicitly.
+- Bound retry attempts and retry delays.
+- Apply exponential backoff with configurable jitter.
+- Design for at-least-once delivery and idempotent handlers.
+- Make failures observable instead of silently dropping work.
+
+## Implemented today
+
+| Component | Current implementation |
+|---|---|
+| `JobState` | Enum for pending, reserved, retry-wait, succeeded and dead states |
+| `JobState::canTransitionTo()` | Explicit transition rules, including terminal states |
+| `RetryPolicy` | Bounded attempts, exponential delay, maximum delay and configurable jitter |
+| Unit tests | Retry growth, delay cap, retry budget and invalid attempt checks |
+
+## Planned, not yet implemented
+
+Durable job storage, atomic reservation, worker processes, lease renewal, crash recovery, dead-letter persistence, scheduling, HTTP APIs, metrics and a production deployment are future milestones. PostgreSQL and Redis are architectural choices under evaluation, not currently integrated runtime dependencies.
+
+## Lifecycle direction
 
 ```text
-HTTP API ──> Application Commands ──> PostgreSQL (job ledger)
-                         │
-                         └──────────> Redis (wake-up signals)
-                                           │
-                                      Worker Pool
-                                           │
-                                Handler / Retry Policy
-                                           │
-                           Completed / Retry / Dead Letter
+Pending -> Reserved -> Succeeded
+              |
+              +----> RetryWait -> Reserved
+              |
+              +----> Dead
 ```
 
-PostgreSQL is the source of truth. Redis is an acceleration and coordination layer; losing Redis must not lose accepted work.
+A worker implementation must make state changes atomic and use a lease or equivalent ownership mechanism. A retry policy alone does not provide delivery guarantees.
 
-## Stack
+## Run the tests
 
-- PHP 8.4+, Laravel, Composer
-- PostgreSQL 16+
-- Redis 7+
-- Docker Compose
-- PHPUnit / PHPStan / PHP-CS-Fixer
-- GitHub Actions
+Requirements: PHP 8.4+ and Composer.
 
-## Repository status
+```bash
+composer install
+composer test
+```
 
-The repository is being built in vertical slices. The first milestone is the durable job lifecycle and worker contract; later milestones add scheduling, rate limits, dashboards and load tests.
+## Repository structure
 
-## Local development
+```text
+src/Domain/       # Job lifecycle and retry rules
+tests/Unit/       # PHPUnit tests
+docs/             # Architecture and reliability notes
+```
 
-The complete setup instructions will live in [docs/development.md](docs/development.md). Configuration is provided through environment variables; never commit secrets.
+## Reliability status
 
-## Design documentation
+The current code validates domain decisions only. It does not yet guarantee durable delivery, concurrency safety, exactly-once processing or recovery after worker failure. Those guarantees require persistence, integration tests and failure-injection tests.
 
-- [Architecture](docs/architecture.md)
-- [Reliability model](docs/reliability.md)
-- [Roadmap](ROADMAP.md)
-- [Contributing](CONTRIBUTING.md)
+## Roadmap
+
+See [ROADMAP.md](ROADMAP.md), [architecture](docs/architecture.md) and [reliability model](docs/reliability.md).
 
 ## License
 
