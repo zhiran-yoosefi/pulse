@@ -73,7 +73,6 @@ final class PdoJobQueueTest extends TestCase
         self::assertSame(JobState::Succeeded->value, $statement->fetchColumn());
     }
 
-
     public function test_skip_locked_allows_another_worker_to_claim_the_next_job(): void
     {
         $first = $this->message(['sequence' => 1], 'concurrency:first');
@@ -108,7 +107,6 @@ final class PdoJobQueueTest extends TestCase
             $this->pdo->rollBack();
         }
     }
-
 
     public function test_worker_runs_a_handler_and_acknowledges_the_job(): void
     {
@@ -167,7 +165,7 @@ final class PdoJobQueueTest extends TestCase
                 random_int(0, 0xFFFF),
                 random_int(0, 0xFFF),
                 random_int(0, 0xFFF),
-                random_int(0, 0xFFFFFFFFffff),
+                random_int(0, 0xFFFFFFFFFFFF),
             ),
             'default',
             'invoice.process',
