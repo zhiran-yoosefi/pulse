@@ -18,8 +18,12 @@ CREATE TABLE jobs (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
     completed_at TIMESTAMPTZ,
     UNIQUE (queue_name, idempotency_key),
-    CHECK ((state = 'reserved') = (locked_by IS NOT NULL AND lease_expires_at IS NOT NULL)),
-    CHECK (attempts <= max_attempts)
+    CHECK (attempts <= max_attempts),
+    CHECK (
+        (state = 'reserved' AND locked_by IS NOT NULL AND lease_expires_at IS NOT NULL)
+        OR
+        (state <> 'reserved' AND locked_by IS NULL AND lease_expires_at IS NULL)
+    )
 );
 
 CREATE INDEX jobs_ready_idx
