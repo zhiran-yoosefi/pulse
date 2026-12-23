@@ -9,7 +9,10 @@ use PDO;
 use PHPUnit\Framework\TestCase;
 use Pulse\Domain\JobMessage;
 use Pulse\Domain\JobState;
+use Pulse\Domain\RetryPolicy;
+use Pulse\Runtime\JobHandler;
 use Pulse\Runtime\PdoJobQueue;
+use Pulse\Runtime\Worker;
 
 final class PdoJobQueueTest extends TestCase
 {
@@ -125,6 +128,27 @@ final class PdoJobQueueTest extends TestCase
         }
     }
 
+
+    public function test_worker_runs_a_handler_and_acknowledges_the_job(): void
+    {
+        $message = $this->message(['invoice_id' => 'inv-worker'], 'worker:success');
+        $this->queue->enqueue($message);
+
+        $handler = new RecordingJobHandler();
+        $worker = new Worker($this->queue, new RetryPolicy());
+
+        self::assertTrue($worker->runOnce(
+            'default',
+            'worker-runtime',
+            static fn (string $type): JobHandler => $handler,
+        ));
+        self::assertSame([['invoice_id' => 'inv-worker']], $handler->handledPayloads);
+
+        $statement = $this->pdo->prepare('SELECT state FROM jobs WHERE id = :id');
+        $statement->execute(['id' => $message->id]);
+        self::assertSame(JobState::Succeeded->value, $statement->fetchColumn());
+    }
+
     public function test_failed_final_attempt_moves_to_dead_letter_state(): void
     {
         $message = new JobMessage(
@@ -169,5 +193,16 @@ final class PdoJobQueueTest extends TestCase
             $payload,
             $key,
         );
+    }
+}
+
+final class RecordingJobHandler implements JobHandler
+{
+    /** @var list<array<string, mixed>> */
+    public array $handledPayloads = [];
+
+    public function handle(array $payload): void
+    {
+        $this->handledPayloads[] = $payload;
     }
 }
