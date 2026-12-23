@@ -41,11 +41,6 @@ jobs:
         run: composer analyse
       - name: Check code style
         run: composer format
-      - name: Validate PostgreSQL schema
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y postgresql-client
-          PGPASSWORD=postgres psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 -f database/schema.sql
       - name: Validate PostgreSQL schema and queue queries
         run: |
           sudo apt-get update
