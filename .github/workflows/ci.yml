@@ -12,6 +12,10 @@ concurrency:
 jobs:
   quality:
     runs-on: ubuntu-latest
+    env:
+      PULSE_TEST_DSN: pgsql:host=127.0.0.1;port=5432;dbname=postgres
+      PULSE_TEST_USER: postgres
+      PULSE_TEST_PASSWORD: postgres
     services:
       postgres:
         image: postgres:16
@@ -29,19 +33,19 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
-          extensions: mbstring, dom, xml
+          extensions: mbstring, dom, xml, pdo_pgsql
           coverage: none
       - name: Validate Composer metadata
         run: composer validate --strict
       - name: Install dependencies
         run: composer install --no-interaction --prefer-dist --no-progress
-      - name: Run unit tests
+      - name: Run unit and PostgreSQL integration tests
         run: composer test
       - name: Run static analysis
         run: composer analyse
       - name: Check code style
         run: composer format
-      - name: Validate PostgreSQL schema and queue statements
+      - name: Validate PostgreSQL schema and prepared statements
         run: |
           sudo apt-get update
           sudo apt-get install -y postgresql-client
