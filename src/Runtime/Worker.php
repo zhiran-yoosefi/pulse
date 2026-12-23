@@ -19,7 +19,7 @@ final readonly class Worker
     /**
      * Resolve a job type to its handler. Returns false when no eligible job exists.
      *
-     * @param callable(string): JobHandler $handlerResolver
+     * @param callable(string): mixed $handlerResolver
      */
     public function runOnce(
         string $queueName,
