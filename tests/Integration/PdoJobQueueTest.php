@@ -128,7 +128,6 @@ final class PdoJobQueueTest extends TestCase
         self::assertSame(JobState::Succeeded->value, $statement->fetchColumn());
     }
 
-
     public function test_worker_records_handler_failure_and_dead_letters_final_attempt(): void
     {
         $message = new JobMessage(
