@@ -52,6 +52,6 @@ final class RetryPolicyTest extends TestCase
     {
         $this->expectException(InvalidArgumentException::class);
 
-        (new RetryPolicy())->delayForAttempt(1, INF);
+        (new RetryPolicy)->delayForAttempt(1, INF);
     }
 }
