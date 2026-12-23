@@ -6,6 +6,7 @@ SET state = 'dead',
     locked_by = NULL,
     lease_expires_at = NULL,
     last_error = COALESCE(last_error, 'Retry budget exhausted.'),
+    completed_at = COALESCE(completed_at, clock_timestamp()),
     updated_at = clock_timestamp()
 WHERE attempts >= max_attempts
   AND (
@@ -13,4 +14,4 @@ WHERE attempts >= max_attempts
       OR
       (state = 'reserved' AND lease_expires_at < clock_timestamp())
   )
-RETURNING id, queue_name, job_type, attempts, last_error;
+RETURNING id, queue_name, job_type, attempts, last_error, completed_at;
