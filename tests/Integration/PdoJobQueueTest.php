@@ -128,6 +128,38 @@ final class PdoJobQueueTest extends TestCase
         self::assertSame(JobState::Succeeded->value, $statement->fetchColumn());
     }
 
+
+    public function test_worker_records_handler_failure_and_dead_letters_final_attempt(): void
+    {
+        $message = new JobMessage(
+            sprintf(
+                '%08x-%04x-4%03x-8%03x-%012x',
+                random_int(0, 0xFFFFFFFF),
+                random_int(0, 0xFFFF),
+                random_int(0, 0xFFF),
+                random_int(0, 0xFFF),
+                random_int(0, 0xFFFFFFFFFFFF),
+            ),
+            'default',
+            'invoice.fail',
+            ['invoice_id' => 'inv-failure'],
+            'worker:failure',
+            1,
+        );
+        $this->queue->enqueue($message);
+        $worker = new Worker($this->queue, new RetryPolicy);
+
+        self::assertTrue($worker->runOnce(
+            'default',
+            'worker-failing',
+            static fn (string $type): JobHandler => new FailingJobHandler,
+        ));
+
+        $statement = $this->pdo->prepare('SELECT state FROM jobs WHERE id = :id');
+        $statement->execute(['id' => $message->id]);
+        self::assertSame(JobState::Dead->value, $statement->fetchColumn());
+    }
+
     public function test_failed_final_attempt_moves_to_dead_letter_state(): void
     {
         $message = new JobMessage(
@@ -183,5 +215,13 @@ final class RecordingJobHandler implements JobHandler
     public function handle(array $payload): void
     {
         $this->handledPayloads[] = $payload;
+    }
+}
+
+final class FailingJobHandler implements JobHandler
+{
+    public function handle(array $payload): void
+    {
+        throw new \RuntimeException('simulated handler failure');
     }
 }
