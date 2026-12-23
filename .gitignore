@@ -1,0 +1,8 @@
+/vendor
+/.env
+/.phpunit.cache
+/.phpunit.result.cache
+/storage/*.key
+/.idea
+/.vscode
+.DS_Store
