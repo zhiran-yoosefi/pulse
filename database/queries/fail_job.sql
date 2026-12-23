@@ -1,7 +1,8 @@
--- Release a failed job only while this worker owns an unexpired reservation.
+-- Prepare a lease-checked retry/dead-letter transition.
 -- Parameters: $1 job UUID, $2 worker ID, $3 retry delay seconds, $4 error text.
 -- Exhausted jobs move directly to the dead-letter state.
 
+PREPARE fail_job(uuid, text, integer, text) AS
 UPDATE jobs
 SET state = CASE
         WHEN attempts >= max_attempts THEN 'dead'
