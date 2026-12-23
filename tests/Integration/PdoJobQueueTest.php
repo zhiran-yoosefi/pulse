@@ -134,8 +134,8 @@ final class PdoJobQueueTest extends TestCase
         $message = $this->message(['invoice_id' => 'inv-worker'], 'worker:success');
         $this->queue->enqueue($message);
 
-        $handler = new RecordingJobHandler();
-        $worker = new Worker($this->queue, new RetryPolicy());
+        $handler = new RecordingJobHandler;
+        $worker = new Worker($this->queue, new RetryPolicy);
 
         self::assertTrue($worker->runOnce(
             'default',
