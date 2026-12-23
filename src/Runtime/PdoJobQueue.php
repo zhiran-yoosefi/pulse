@@ -72,7 +72,10 @@ final readonly class PdoJobQueue
         return false;
     }
 
-    /** @param array<mixed> $value */
+    /**
+     * @param array<mixed, mixed> $value
+     * @return array<mixed, mixed>
+     */
     private function canonicalize(array $value): array
     {
         if (array_is_list($value)) {
