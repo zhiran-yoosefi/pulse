@@ -1,7 +1,8 @@
--- Acknowledge only while this worker still owns an unexpired reservation.
+-- Prepare a lease-checked acknowledgement.
 -- Parameters: $1 job UUID, $2 worker ID.
 -- A zero-row result means the lease was lost or the job is no longer reserved.
 
+PREPARE acknowledge_job(uuid, text) AS
 UPDATE jobs
 SET state = 'succeeded',
     locked_by = NULL,
