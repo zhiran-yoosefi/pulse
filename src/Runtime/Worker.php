@@ -10,10 +10,14 @@ use Throwable;
 
 final readonly class Worker
 {
-    public function __construct(
-        private PdoJobQueue $queue,
-        private RetryPolicy $retryPolicy,
-    ) {
+    private PdoJobQueue $queue;
+
+    private RetryPolicy $retryPolicy;
+
+    public function __construct(PdoJobQueue $queue, RetryPolicy $retryPolicy)
+    {
+        $this->queue = $queue;
+        $this->retryPolicy = $retryPolicy;
     }
 
     /**
@@ -35,7 +39,7 @@ final readonly class Worker
         try {
             $handler = $handlerResolver($reserved->message->type);
             if ($handler instanceof JobHandler === false) {
-                throw new RuntimeException('No handler is registered for job type: ' . $reserved->message->type);
+                throw new RuntimeException(sprintf('No handler is registered for job type: %s', $reserved->message->type));
             }
 
             $handler->handle($reserved->message->payload);
