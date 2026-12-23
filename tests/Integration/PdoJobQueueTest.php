@@ -93,11 +93,11 @@ final class PdoJobQueueTest extends TestCase
         $message = new JobMessage(
             sprintf(
                 '%08x-%04x-4%03x-8%03x-%012x',
-                random_int(0, 0xffffffff),
-                random_int(0, 0xffff),
+                random_int(0, 0xFFFFFFFF),
+                random_int(0, 0xFFFF),
+                random_int(0, 0xFFF),
                 random_int(0, 0xfff),
-                random_int(0, 0xfff),
-                random_int(0, 0xffffffffffff),
+                random_int(0, 0xFFFFFFFFFFFF),
             ),
             'default',
             'invoice.process',
