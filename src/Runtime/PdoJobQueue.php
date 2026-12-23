@@ -60,7 +60,7 @@ final readonly class PdoJobQueue
         }
 
         $storedPayload = json_decode((string) $row['payload'], true, 512, JSON_THROW_ON_ERROR);
-        if (! is_array($storedPayload)) {
+        if (is_array($storedPayload) === false) {
             throw new RuntimeException('Stored job payload must be a JSON object or array.');
         }
         if ($row['job_type'] !== $message->type
@@ -147,7 +147,7 @@ final readonly class PdoJobQueue
             }
 
             $decodedPayload = json_decode((string) $row['payload'], true, 512, JSON_THROW_ON_ERROR);
-            if (! is_array($decodedPayload)) {
+            if (is_array($decodedPayload) === false) {
                 throw new RuntimeException('Stored job payload must be a JSON object or array.');
             }
             /** @var array<string, mixed> $payload */
