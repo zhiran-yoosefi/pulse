@@ -14,6 +14,7 @@ use Pulse\Runtime\PdoJobQueue;
 final class PdoJobQueueTest extends TestCase
 {
     private PDO $pdo;
+
     private PdoJobQueue $queue;
 
     protected function setUp(): void
@@ -82,7 +83,7 @@ final class PdoJobQueueTest extends TestCase
         self::assertTrue($this->queue->acknowledge($message->id, 'worker-a'));
         self::assertFalse($this->queue->acknowledge($message->id, 'worker-a'));
 
-        $statement = $this->pdo->query('SELECT state FROM jobs WHERE id = ' . $this->pdo->quote($message->id));
+        $statement = $this->pdo->query(sprintf('SELECT state FROM jobs WHERE id = %s', $this->pdo->quote($message->id)));
         self::assertNotFalse($statement);
         self::assertSame(JobState::Succeeded->value, $statement->fetchColumn());
     }
