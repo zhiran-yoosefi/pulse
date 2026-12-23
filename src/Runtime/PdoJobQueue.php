@@ -142,6 +142,7 @@ final readonly class PdoJobQueue
             if (! is_array($payload)) {
                 throw new RuntimeException('Stored job payload must be a JSON object or array.');
             }
+            /** @var array<string, mixed> $payload */
 
             return new ReservedJob(
                 new JobMessage(
