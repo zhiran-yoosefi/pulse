@@ -61,12 +61,32 @@ final readonly class PdoJobQueue
 
         $storedPayload = json_decode((string) $row['payload'], true, 512, JSON_THROW_ON_ERROR);
         if ($row['job_type'] !== $message->type
-            || $storedPayload !== $message->payload
+            || $this->canonicalize($storedPayload) !== $this->canonicalize($message->payload)
             || (int) $row['max_attempts'] !== $message->maxAttempts) {
             throw new DomainException('Idempotency key was already used for a different job message.');
         }
 
         return false;
+    }
+
+    /** @param array<mixed> $value */
+    private function canonicalize(array $value): array
+    {
+        if (array_is_list($value)) {
+            return array_map(
+                fn (mixed $item): mixed => is_array($item) ? $this->canonicalize($item) : $item,
+                $value,
+            );
+        }
+
+        ksort($value);
+        foreach ($value as $key => $item) {
+            if (is_array($item)) {
+                $value[$key] = $this->canonicalize($item);
+            }
+        }
+
+        return $value;
     }
 
     public function reserve(string $queue, string $workerId, int $leaseSeconds = 30): ?ReservedJob
@@ -170,7 +190,7 @@ final readonly class PdoJobQueue
             SET state = CASE WHEN attempts >= max_attempts THEN 'dead' ELSE 'retry_wait' END,
                 available_at = CASE
                     WHEN attempts >= max_attempts THEN available_at
-                    ELSE clock_timestamp() + make_interval(secs => GREATEST(:retry_delay, 1))
+                    ELSE clock_timestamp() + make_interval(secs => GREATEST(:retry_delay_available, 1))
                 END,
                 locked_by = NULL,
                 lease_expires_at = NULL,
@@ -187,8 +207,8 @@ final readonly class PdoJobQueue
             RETURNING state
             SQL);
         $statement->execute([
-            'retry_delay' => $retryDelaySeconds,
-            'last_error' => mb_substr($error, 0, 4000),
+            'retry_delay_available' => $retryDelaySeconds,
+            'last_error' => substr($error, 0, 4000),
             'id' => $jobId,
             'worker_id' => $workerId,
         ]);
