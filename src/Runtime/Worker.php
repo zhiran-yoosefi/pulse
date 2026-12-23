@@ -34,13 +34,13 @@ final readonly class Worker
 
         try {
             $handler = $handlerResolver($reserved->message->type);
-            if (! $handler instanceof JobHandler) {
+            if ($handler instanceof JobHandler === false) {
                 throw new RuntimeException('No handler is registered for job type: ' . $reserved->message->type);
             }
 
             $handler->handle($reserved->message->payload);
 
-            if (! $this->queue->acknowledge($reserved->message->id, $workerId)) {
+            if ($this->queue->acknowledge($reserved->message->id, $workerId) === false) {
                 throw new RuntimeException('Job lease was lost before acknowledgement.');
             }
         } catch (Throwable $exception) {
@@ -49,7 +49,7 @@ final readonly class Worker
                 $reserved->message->id,
                 $workerId,
                 $delay,
-                $exception::class . ': ' . $exception->getMessage(),
+                sprintf('%s: %s', $exception::class, $exception->getMessage()),
             );
 
             if ($state === null) {
