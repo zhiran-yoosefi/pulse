@@ -41,13 +41,15 @@ jobs:
         run: composer analyse
       - name: Check code style
         run: composer format
-      - name: Validate PostgreSQL schema and queue queries
+      - name: Validate PostgreSQL schema and queue statements
         run: |
           sudo apt-get update
           sudo apt-get install -y postgresql-client
           PGPASSWORD=postgres psql -h localhost -U postgres -d postgres -v ON_ERROR_STOP=1 \
             -f database/schema.sql \
             -f database/queries/claim_jobs.sql \
+            -f database/queries/acknowledge_job.sql \
+            -f database/queries/fail_job.sql \
             -f database/queries/dead_letter_exhausted.sql
       - name: Build test-runner image
         run: docker build --tag pulse-ci .
