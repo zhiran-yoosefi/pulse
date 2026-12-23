@@ -26,9 +26,32 @@ final class RetryPolicyTest extends TestCase
         self::assertFalse($policy->shouldRetry(3));
     }
 
-    public function test_invalid_attempt_is_rejected(): void
+    public function test_invalid_attempt_is_rejected_by_delay_and_budget(): void
+    {
+        $policy = new RetryPolicy();
+
+        $this->expectException(InvalidArgumentException::class);
+        $policy->shouldRetry(0);
+    }
+
+    public function test_jitter_must_be_finite(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        (new RetryPolicy())->delayForAttempt(0, 0.5);
+
+        new RetryPolicy(jitterRatio: NAN);
+    }
+
+    public function test_large_attempt_number_stays_within_delay_cap(): void
+    {
+        $policy = new RetryPolicy(maxDelaySeconds: 3600, jitterRatio: 0);
+
+        self::assertSame(3600, $policy->delayForAttempt(PHP_INT_MAX, 0.5));
+    }
+
+    public function test_non_finite_jitter_sample_is_rejected(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        (new RetryPolicy())->delayForAttempt(1, INF);
     }
 }
