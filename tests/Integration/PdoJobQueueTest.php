@@ -23,6 +23,7 @@ final class PdoJobQueueTest extends TestCase
             self::markTestSkipped('Set PULSE_TEST_DSN to run PostgreSQL integration tests.');
         }
 
+        $dsn = (string) $dsn;
         $this->pdo = new PDO(
             $dsn,
             getenv('PULSE_TEST_USER') ?: 'postgres',
