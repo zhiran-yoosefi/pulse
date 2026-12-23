@@ -55,6 +55,7 @@ composer format
 
 ```text
 src/Domain/       # Job lifecycle, retry policy and message contract
+database/         # Reference PostgreSQL schema and atomic claim query
 tests/Unit/       # Domain invariant tests
 docs/             # Architecture and failure/reliability model
 ```
