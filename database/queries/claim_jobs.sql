@@ -20,7 +20,7 @@ UPDATE jobs AS job
 SET state = 'reserved',
     attempts = job.attempts + 1,
     locked_by = :worker_id,
-    lease_expires_at = clock_timestamp() + make_interval(secs => :lease_seconds),
+    lease_expires_at = clock_timestamp() + make_interval(secs => GREATEST(:lease_seconds, 1)),
     updated_at = clock_timestamp()
 FROM candidates
 WHERE job.id = candidates.id
