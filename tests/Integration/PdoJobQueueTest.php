@@ -34,26 +34,7 @@ final class PdoJobQueueTest extends TestCase
             getenv('PULSE_TEST_PASSWORD') ?: 'postgres',
             [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION],
         );
-        $this->pdo->exec(<<<'SQL'
-            CREATE TEMP TABLE jobs (
-                id UUID PRIMARY KEY,
-                queue_name TEXT NOT NULL,
-                job_type TEXT NOT NULL,
-                payload JSONB NOT NULL,
-                state TEXT NOT NULL,
-                attempts INTEGER NOT NULL DEFAULT 0,
-                max_attempts INTEGER NOT NULL,
-                available_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
-                locked_by TEXT,
-                lease_expires_at TIMESTAMPTZ,
-                idempotency_key TEXT NOT NULL,
-                last_error TEXT,
-                created_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
-                updated_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
-                completed_at TIMESTAMPTZ,
-                UNIQUE (queue_name, idempotency_key)
-            )
-            SQL);
+        $this->pdo->exec('DELETE FROM jobs');
         $this->queue = new PdoJobQueue($this->pdo);
     }
 
