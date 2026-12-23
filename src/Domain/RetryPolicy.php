@@ -15,8 +15,9 @@ final readonly class RetryPolicy
         if ($maxAttempts < 1 || $baseDelaySeconds < 1 || $maxDelaySeconds < $baseDelaySeconds) {
             throw new \InvalidArgumentException('Invalid retry policy bounds.');
         }
-        if ($jitterRatio < 0 || $jitterRatio > 1) {
-            throw new \InvalidArgumentException('Jitter ratio must be between 0 and 1.');
+
+        if (!is_finite($jitterRatio) || $jitterRatio < 0 || $jitterRatio > 1) {
+            throw new \InvalidArgumentException('Jitter ratio must be finite and between 0 and 1.');
         }
     }
 
@@ -25,18 +26,34 @@ final readonly class RetryPolicy
         if ($attempt < 1) {
             throw new \InvalidArgumentException('Attempt numbers start at one.');
         }
-        $exponent = min($attempt - 1, 30);
-        $ceiling = min($this->maxDelaySeconds, $this->baseDelaySeconds * (2 ** $exponent));
-        $sample = $jitterSample ?? random_int(0, 1_000_000) / 1_000_000;
-        if ($sample < 0 || $sample > 1) {
-            throw new \InvalidArgumentException('Jitter sample must be between 0 and 1.');
+
+        $ceiling = $this->baseDelaySeconds;
+        for ($i = 1; $i < $attempt && $ceiling < $this->maxDelaySeconds; $i++) {
+            if ($ceiling > intdiv($this->maxDelaySeconds, 2)) {
+                $ceiling = $this->maxDelaySeconds;
+                break;
+            }
+
+            $ceiling = min($this->maxDelaySeconds, $ceiling * 2);
         }
+
+        $sample = $jitterSample ?? random_int(0, 1_000_000) / 1_000_000;
+        if (!is_finite($sample) || $sample < 0 || $sample > 1) {
+            throw new \InvalidArgumentException('Jitter sample must be finite and between 0 and 1.');
+        }
+
         $factor = 1 - $this->jitterRatio + (2 * $this->jitterRatio * $sample);
-        return max(1, (int) round($ceiling * $factor));
+        $jittered = $ceiling * $factor;
+
+        return max(1, min($this->maxDelaySeconds, (int) round($jittered)));
     }
 
     public function shouldRetry(int $attempt): bool
     {
+        if ($attempt < 1) {
+            throw new \InvalidArgumentException('Attempt numbers start at one.');
+        }
+
         return $attempt < $this->maxAttempts;
     }
 }
