@@ -16,7 +16,7 @@ final readonly class RetryPolicy
             throw new \InvalidArgumentException('Invalid retry policy bounds.');
         }
 
-        if (!is_finite($jitterRatio) || $jitterRatio < 0 || $jitterRatio > 1) {
+        if (! is_finite($jitterRatio) || $jitterRatio < 0 || $jitterRatio > 1) {
             throw new \InvalidArgumentException('Jitter ratio must be finite and between 0 and 1.');
         }
     }
