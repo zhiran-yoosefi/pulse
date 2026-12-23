@@ -81,8 +81,9 @@ final class PdoJobQueueTest extends TestCase
         self::assertTrue($this->queue->acknowledge($message->id, 'worker-a'));
         self::assertFalse($this->queue->acknowledge($message->id, 'worker-a'));
 
-        $state = $this->pdo->query('SELECT state FROM jobs WHERE id = ' . $this->pdo->quote($message->id))->fetchColumn();
-        self::assertSame(JobState::Succeeded->value, $state);
+        $statement = $this->pdo->query('SELECT state FROM jobs WHERE id = ' . $this->pdo->quote($message->id));
+        self::assertNotFalse($statement);
+        self::assertSame(JobState::Succeeded->value, $statement->fetchColumn());
     }
 
     public function test_failed_final_attempt_moves_to_dead_letter_state(): void
@@ -112,6 +113,7 @@ final class PdoJobQueueTest extends TestCase
         );
     }
 
+    /** @param array<string, mixed> $payload */
     private function message(array $payload, string $key = 'integration:fixed'): JobMessage
     {
         return new JobMessage(
