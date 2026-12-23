@@ -54,7 +54,7 @@ final class PdoJobQueueTest extends TestCase
 
     public function test_enqueue_is_idempotent_for_the_same_message(): void
     {
-        $message = $this->message(['z' => 1, 'a' => ['second' => 2, 'first' => 1]]);
+        $message = $this->message(['z' => 1, 'a' => ['second' => 2, 'first' => 1]], 'stable-key');
 
         self::assertTrue($this->queue->enqueue($message));
         self::assertFalse($this->queue->enqueue($message));
@@ -62,10 +62,10 @@ final class PdoJobQueueTest extends TestCase
 
     public function test_reusing_an_idempotency_key_for_different_payload_is_rejected(): void
     {
-        $this->queue->enqueue($this->message(['amount' => 100]));
+        $this->queue->enqueue($this->message(['amount' => 100], 'same-key'));
 
         $this->expectException(DomainException::class);
-        $this->queue->enqueue($this->message(['amount' => 200]));
+        $this->queue->enqueue($this->message(['amount' => 200], 'same-key'));
     }
 
     public function test_worker_lease_can_be_claimed_and_acknowledged(): void
@@ -85,7 +85,34 @@ final class PdoJobQueueTest extends TestCase
         self::assertSame(JobState::Succeeded->value, $state);
     }
 
-    private function message(array $payload): JobMessage
+    public function test_failed_final_attempt_moves_to_dead_letter_state(): void
+    {
+        $message = new JobMessage(
+            sprintf(
+                '%08x-%04x-4%03x-8%03x-%012x',
+                random_int(0, 0xffffffff),
+                random_int(0, 0xffff),
+                random_int(0, 0xfff),
+                random_int(0, 0xfff),
+                random_int(0, 0xffffffffffff),
+            ),
+            'default',
+            'invoice.process',
+            ['invoice_id' => 'inv-final'],
+            'final-attempt-key',
+            1,
+        );
+        $this->queue->enqueue($message);
+        $reserved = $this->queue->reserve('default', 'worker-final', 30);
+        self::assertNotNull($reserved);
+
+        self::assertSame(
+            JobState::Dead,
+            $this->queue->fail($message->id, 'worker-final', 5, 'terminal failure'),
+        );
+    }
+
+    private function message(array $payload, string $key = 'integration:fixed'): JobMessage
     {
         return new JobMessage(
             sprintf(
@@ -99,7 +126,7 @@ final class PdoJobQueueTest extends TestCase
             'default',
             'invoice.process',
             $payload,
-            'integration:' . bin2hex(random_bytes(8)),
+            $key,
         );
     }
 }
