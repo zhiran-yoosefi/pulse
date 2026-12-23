@@ -80,12 +80,49 @@ final class PdoJobQueueTest extends TestCase
         self::assertSame($message->id, $reserved->message->id);
         self::assertSame(1, $reserved->attempt);
 
+        self::assertFalse($this->queue->acknowledge($message->id, 'worker-b'));
         self::assertTrue($this->queue->acknowledge($message->id, 'worker-a'));
         self::assertFalse($this->queue->acknowledge($message->id, 'worker-a'));
 
         $statement = $this->pdo->query(sprintf('SELECT state FROM jobs WHERE id = %s', $this->pdo->quote($message->id)));
         self::assertNotFalse($statement);
         self::assertSame(JobState::Succeeded->value, $statement->fetchColumn());
+    }
+
+
+    public function test_skip_locked_allows_another_worker_to_claim_the_next_job(): void
+    {
+        $first = $this->message(['sequence' => 1], 'concurrency:first');
+        $second = $this->message(['sequence' => 2], 'concurrency:second');
+        $this->queue->enqueue($first);
+        $this->queue->enqueue($second);
+
+        $older = $this->pdo->prepare(
+            "UPDATE jobs SET created_at = clock_timestamp() - INTERVAL '1 minute' WHERE id = :id",
+        );
+        $older->execute(['id' => $first->id]);
+
+        $this->pdo->beginTransaction();
+        try {
+            $lock = $this->pdo->prepare('SELECT id FROM jobs WHERE id = :id FOR UPDATE');
+            $lock->execute(['id' => $first->id]);
+            self::assertSame($first->id, $lock->fetchColumn());
+
+            $dsn = (string) getenv('PULSE_TEST_DSN');
+            $otherConnection = new PDO(
+                $dsn,
+                getenv('PULSE_TEST_USER') ?: 'postgres',
+                getenv('PULSE_TEST_PASSWORD') ?: 'postgres',
+                [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION],
+            );
+            $otherQueue = new PdoJobQueue($otherConnection);
+            $reserved = $otherQueue->reserve('default', 'worker-concurrent', 30);
+
+            self::assertNotNull($reserved);
+            self::assertSame($second->id, $reserved->message->id);
+        } finally {
+            $this->pdo->rollBack();
+        }
     }
 
     public function test_failed_final_attempt_moves_to_dead_letter_state(): void
