@@ -39,13 +39,7 @@ jobs:
         run: composer validate --strict
       - name: Install dependencies
         run: composer install --no-interaction --prefer-dist --no-progress
-      - name: Run unit and PostgreSQL integration tests
-        run: composer test
-      - name: Run static analysis
-        run: composer analyse
-      - name: Check code style
-        run: composer format
-      - name: Validate PostgreSQL schema and prepared statements
+      - name: Prepare PostgreSQL schema
         run: |
           sudo apt-get update
           sudo apt-get install -y postgresql-client
@@ -55,5 +49,11 @@ jobs:
             -f database/queries/acknowledge_job.sql \
             -f database/queries/fail_job.sql \
             -f database/queries/dead_letter_exhausted.sql
+      - name: Run unit and PostgreSQL integration tests
+        run: composer test
+      - name: Run static analysis
+        run: composer analyse
+      - name: Check code style
+        run: composer format
       - name: Build test-runner image
         run: docker build --tag pulse-ci .
