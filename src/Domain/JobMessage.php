@@ -15,8 +15,12 @@ final readonly class JobMessage
         public string $idempotencyKey,
         public int $maxAttempts = 8,
     ) {
-        if (trim($id) === '' || trim($idempotencyKey) === '') {
-            throw new \InvalidArgumentException('Job ID and idempotency key are required.');
+        if (preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $id) !== 1) {
+            throw new \InvalidArgumentException('Job ID must be a UUID.');
+        }
+
+        if (trim($idempotencyKey) === '') {
+            throw new \InvalidArgumentException('An idempotency key is required.');
         }
 
         if (preg_match('/^[a-z][a-z0-9._-]*$/', $queue) !== 1
