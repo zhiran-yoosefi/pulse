@@ -28,7 +28,7 @@ final class RetryPolicyTest extends TestCase
 
     public function test_invalid_attempt_is_rejected_by_delay_and_budget(): void
     {
-        $policy = new RetryPolicy();
+        $policy = new RetryPolicy;
 
         $this->expectException(InvalidArgumentException::class);
         $policy->shouldRetry(0);
