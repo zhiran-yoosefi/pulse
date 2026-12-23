@@ -1,25 +1,23 @@
 # Roadmap
 
-## Completed domain foundation
+## Delivered
 
-- [x] Define the job lifecycle and terminal-state rules.
-- [x] Implement bounded exponential retry with configurable jitter.
-- [x] Guard retry delay calculations against integer overflow.
-- [x] Define a validated job message with JSON payload and idempotency identity.
-- [x] Add a PostgreSQL reference schema and an atomic `SKIP LOCKED` claim-query sketch.
-- [x] Add unit tests for state transitions, retry boundaries and payload validation.
+- [x] Validated job messages, explicit lifecycle and bounded retry policy.
+- [x] PostgreSQL queue adapter with idempotent enqueue semantics.
+- [x] Atomic reservation using `FOR UPDATE SKIP LOCKED`.
+- [x] Worker ownership, expiring leases and lease-checked acknowledgement.
+- [x] Retry scheduling and terminal dead-letter transitions.
+- [x] Worker execution contract and single-iteration runtime.
+- [x] PostgreSQL integration tests for duplicate submission, worker execution, lease ownership, retry exhaustion and concurrent reservation.
 
 ## Next milestones
 
-- [ ] Implement PostgreSQL persistence and repository contracts.
-- [ ] Integrate atomic reservation and expiring worker leases.
-- [ ] Implement safe acknowledgement, retry scheduling and lease renewal.
-- [ ] Add exhausted-job dead-letter transitions and replay operations.
-- [ ] Define duplicate submission semantics for idempotency keys.
-- [ ] Add worker process supervision and graceful shutdown.
-- [ ] Add scheduler, rate limiting and per-tenant quotas.
-- [ ] Add OpenTelemetry traces, metrics and structured logs.
-- [ ] Add integration, concurrency, crash-recovery and chaos tests.
-- [ ] Publish reproducible throughput and contention benchmarks.
+- [ ] Add a long-running worker command with graceful shutdown and signal handling.
+- [ ] Add process supervision, health checks and deployment examples.
+- [ ] Add lease renewal for handlers whose execution may exceed the initial lease.
+- [ ] Add delayed scheduling, per-queue concurrency limits and rate limiting.
+- [ ] Add structured logs, metrics and OpenTelemetry traces.
+- [ ] Add crash-recovery and fault-injection tests.
+- [ ] Publish reproducible throughput, latency and contention benchmarks.
 
-A SQL sketch is a design artifact, not a delivery guarantee. Runtime guarantees require a working adapter and failure-oriented integration tests.
+PULSE guarantees at-least-once delivery. Exactly-once execution and exactly-once external side effects are not claimed.
